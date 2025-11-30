@@ -1,0 +1,114 @@
+(footprint "4PinEdge"
+	(version 20241229)
+	(generator "pcbnew")
+	(generator_version "9.0")
+	(layer "F.Cu")
+	(property "Reference" "REF**"
+		(at 0 -0.5 0)
+		(unlocked yes)
+		(layer "F.SilkS")
+		(hide yes)
+		(uuid "b1b5ea12-337a-45c0-afad-884068f967e8")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.1)
+			)
+		)
+	)
+	(property "Value" "4PinEdge"
+		(at 0 1 0)
+		(unlocked yes)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "217e0092-a29b-48f9-8ca2-3ae56ced03e2")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(unlocked yes)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "c2422635-a3eb-4907-9c5c-61648e494d5a")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Description" ""
+		(at 0 0 0)
+		(unlocked yes)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "71dd7760-b47d-48f0-bf9e-24e07f2d7cbd")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(attr smd)
+	(fp_line
+		(start 0 -5.5)
+		(end 10 -5.5)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "94912481-f2dd-4473-8683-38dc63ec1002")
+	)
+	(fp_line
+		(start 0 0)
+		(end 0 -5.5)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "35579378-6e02-43dd-aae2-51aeb1aad434")
+	)
+	(fp_line
+		(start 10 -5.5)
+		(end 10 0)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "5673c626-7c48-4d50-844e-3f248b22c95a")
+	)
+	(pad "1" connect rect
+		(at 8.75 -2.5 270)
+		(size 5 1.5)
+		(layers "F.Cu" "F.Mask")
+		(uuid "c5bdfd25-4e27-454d-9f8a-52b352e600c6")
+	)
+	(pad "2" connect rect
+		(at 6.25 -2.5 270)
+		(size 5 1.5)
+		(layers "F.Cu" "F.Mask")
+		(uuid "196ed7a7-22d6-4daa-adcb-7c332af8bd7e")
+	)
+	(pad "3" connect rect
+		(at 3.75 -2.5 270)
+		(size 5 1.5)
+		(layers "F.Cu" "F.Mask")
+		(uuid "49bff0c9-3039-42d1-81f5-d36f1f19e2be")
+	)
+	(pad "4" connect rect
+		(at 1.25 -2.5 270)
+		(size 5 1.5)
+		(layers "F.Cu" "F.Mask")
+		(uuid "929e5483-6514-4c03-98f5-5194e53b0776")
+	)
+	(embedded_fonts no)
+)

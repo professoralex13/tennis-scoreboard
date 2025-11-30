@@ -1,0 +1,4 @@
+(fp_lib_table
+  (version 7)
+  (lib (name "edge-connectors")(type "KiCad")(uri "/home/alex/kicad_projects/led_connector_board/edge-connectors.pretty")(options "")(descr ""))
+)

@@ -1,0 +1,102 @@
+(footprint "2PinEdge"
+	(version 20241229)
+	(generator "pcbnew")
+	(generator_version "9.0")
+	(layer "F.Cu")
+	(property "Reference" "REF**"
+		(at 0 -0.5 0)
+		(unlocked yes)
+		(layer "F.SilkS")
+		(hide yes)
+		(uuid "d2d2a704-950f-4340-86c7-8e363653c90a")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.1)
+			)
+		)
+	)
+	(property "Value" "2PinEdge"
+		(at 0 1 0)
+		(unlocked yes)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "dc5130ed-0177-4b8a-9038-f72eeb1698e5")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(unlocked yes)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "0152c1d0-4b57-4306-a1aa-2e7878ec14b0")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Description" ""
+		(at 0 0 0)
+		(unlocked yes)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "6836c668-51c5-457a-a3ad-363746920790")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(attr smd)
+	(fp_line
+		(start -0.5 -5.5)
+		(end 10.5 -5.5)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "8e3509cf-1a05-4c93-aba3-240f420ec2c3")
+	)
+	(fp_line
+		(start -0.5 0)
+		(end -0.5 -5.5)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "95df0084-bdad-4288-9f4a-f7c00ee9d908")
+	)
+	(fp_line
+		(start 10.5 -5.5)
+		(end 10.5 0)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "7dde20bb-dd23-4a0e-96bf-8c02de6cdb81")
+	)
+	(pad "1" connect rect
+		(at 2 -2.5 270)
+		(size 5 4)
+		(layers "F.Cu" "F.Mask")
+		(uuid "85bf61db-decd-4873-ac86-16e5fcd8624d")
+	)
+	(pad "2" connect rect
+		(at 8 -2.5 270)
+		(size 5 4)
+		(layers "F.Cu" "F.Mask")
+		(uuid "5a368209-db62-409f-9b13-1cdd0dc5a843")
+	)
+	(embedded_fonts no)
+)
