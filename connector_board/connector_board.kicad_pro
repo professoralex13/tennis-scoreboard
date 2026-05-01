@@ -508,7 +508,7 @@
       "plot": "outputs/",
       "pos_files": "",
       "specctra_dsn": "",
-      "step": "",
+      "step": "connector_board.step",
       "svg": "",
       "vrml": ""
     },
