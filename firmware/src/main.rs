@@ -3,12 +3,8 @@
 
 use embassy_executor::Spawner;
 use embedded_graphics::{
-    Drawable,
-    mono_font::{MonoTextStyle, ascii::FONT_6X10},
     pixelcolor::Rgb888,
-    prelude::{DrawTarget, Point, Primitive, RgbColor, Size},
-    primitives::Rectangle,
-    text::Text,
+    prelude::{DrawTarget, Point, RgbColor, Size},
 };
 use esp_backtrace as _;
 use esp_hal::{
@@ -19,7 +15,11 @@ use esp_hal::{
 use smart_leds_matrix::{SmartLedMatrix, layout::Layout};
 use ws2812_spi::{RGB, Ws2812};
 
+use crate::display::write_score;
+
 esp_bootloader_esp_idf::esp_app_desc!();
+
+pub mod display;
 
 const COLUMNS: u32 = 35;
 const ROWS: u32 = 25;
@@ -59,40 +59,15 @@ async fn main(spawner: Spawner) {
     .unwrap()
     .with_mosi(peripherals.GPIO4);
 
-    let ws = Ws2812::<_, _, RGB>::new(spi);
-
     let mut matrix = SmartLedMatrix::<_, _, { (ROWS * COLUMNS) as usize }>::new(
-        ws,
+        Ws2812::<_, _, RGB>::new(spi),
         SnakingMatrix::<ROWS, COLUMNS>,
     );
 
-    matrix.set_brightness(15);
+    matrix.set_brightness(50);
     matrix.clear(Rgb888::BLACK);
 
-    let rectangle = Rectangle::new(Point::new(0, 0), Size::new(COLUMNS as u32, ROWS as u32));
-
-    let style = embedded_graphics::primitives::PrimitiveStyleBuilder::new()
-        .fill_color(Rgb888::GREEN)
-        .build();
-
-    rectangle.into_styled(style).draw(&mut matrix).unwrap();
-
-    // Create a new text style.
-    let text_style = embedded_graphics::text::TextStyleBuilder::new()
-        .alignment(embedded_graphics::text::Alignment::Center)
-        .line_height(embedded_graphics::text::LineHeight::Percent(80))
-        .build();
-
-    let character_style = MonoTextStyle::new(&FONT_6X10, Rgb888::RED);
-
-    Text::with_text_style(
-        "I\nLove\nTennis",
-        Point::new(COLUMNS as i32 / 2, 7),
-        character_style,
-        text_style,
-    )
-    .draw(&mut matrix)
-    .unwrap();
+    write_score(&mut matrix, 1, 5, 40);
 
     matrix.flush_with_gamma().unwrap();
 
