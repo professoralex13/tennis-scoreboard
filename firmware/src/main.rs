@@ -3,10 +3,10 @@
 
 use embassy_executor::Spawner;
 use embedded_graphics::{
-    Drawable, Pixel,
+    Drawable,
     mono_font::{MonoTextStyle, ascii::FONT_6X10},
-    pixelcolor::Rgb555,
-    prelude::{Dimensions, DrawTarget, Point, Primitive, RgbColor, Size},
+    pixelcolor::Rgb888,
+    prelude::{DrawTarget, Point, Primitive, RgbColor, Size},
     primitives::Rectangle,
     text::Text,
 };
@@ -16,78 +16,34 @@ use esp_hal::{
     spi::master::{Config, Spi},
     time::{Duration, Instant, Rate},
 };
-use smart_leds::{RGB, RGB8, SmartLedsWrite};
-use ws2812_spi::Ws2812;
+use smart_leds_matrix::{SmartLedMatrix, layout::Layout};
+use ws2812_spi::{RGB, Ws2812};
 
 esp_bootloader_esp_idf::esp_app_desc!();
 
-fn convert_rgb(input: impl RgbColor) -> RGB8 {
-    RGB8 {
-        r: input.g(), // ws2812_spi flips these for some reason
-        g: input.r(),
-        b: input.b(),
-    }
-}
+const COLUMNS: u32 = 35;
+const ROWS: u32 = 25;
 
-const COLUMNS: usize = 35;
-const ROWS: usize = 25;
+struct SnakingMatrix<const ROWS: u32, const COLS: u32>;
 
-struct SnakingLedDriver<D> {
-    driver: D,
-
-    pixels: [RGB8; ROWS * COLUMNS],
-}
-
-impl<D, E> SnakingLedDriver<D>
-where
-    D: SmartLedsWrite<Error = E, Color = RGB8>,
-{
-    fn update(&mut self) -> Result<(), E> {
-        self.driver.write(self.pixels)
-    }
-}
-
-impl<D> Dimensions for SnakingLedDriver<D> {
-    fn bounding_box(&self) -> Rectangle {
-        Rectangle {
-            top_left: Point::zero(),
-            size: Size::new(COLUMNS as u32, ROWS as u32),
-        }
-    }
-}
-
-impl<D, E> DrawTarget for SnakingLedDriver<D>
-where
-    D: SmartLedsWrite<Error = E, Color = RGB8>,
-{
-    type Color = Rgb555;
-    type Error = E;
-
-    fn draw_iter<I>(&mut self, pixels: I) -> Result<(), Self::Error>
-    where
-        I: IntoIterator<Item = embedded_graphics::Pixel<Self::Color>>,
-    {
-        for Pixel(Point { x, y }, color) in pixels {
-            if x < 0 || x >= COLUMNS as i32 || y < 0 || y >= ROWS as i32 {
-                continue;
-            }
-
-            let index = if y % 2 == 0 {
-                y as usize * COLUMNS + x as usize
-            } else {
-                (y + 1) as usize * COLUMNS - x as usize - 1
-            };
-
-            self.pixels[index] = convert_rgb(color);
+impl<const ROWS: u32, const COLS: u32> Layout for SnakingMatrix<ROWS, COLS> {
+    fn map(&self, p: Point) -> Option<usize> {
+        if p.x < 0 || p.y >= COLUMNS as i32 || p.y < 0 || p.y >= ROWS as i32 {
+            return None;
         }
 
-        self.update()
+        Some(if p.y % 2 == 0 {
+            p.y * COLUMNS as i32 + p.x
+        } else {
+            (p.y + 1) * COLUMNS as i32 - p.x - 1
+        } as usize)
     }
 
-    fn clear(&mut self, color: Self::Color) -> Result<(), Self::Error> {
-        self.pixels = [convert_rgb(color); _];
-
-        self.update()
+    fn size(&self) -> Size {
+        Size {
+            width: COLS,
+            height: ROWS,
+        }
     }
 }
 
@@ -103,21 +59,23 @@ async fn main(spawner: Spawner) {
     .unwrap()
     .with_mosi(peripherals.GPIO4);
 
-    let mut display_driver = SnakingLedDriver {
-        driver: Ws2812::new(spi),
-        pixels: [RGB::new(0, 0, 0); _],
-    };
+    let ws = Ws2812::<_, _, RGB>::new(spi);
+
+    let mut matrix = SmartLedMatrix::<_, _, { (ROWS * COLUMNS) as usize }>::new(
+        ws,
+        SnakingMatrix::<ROWS, COLUMNS>,
+    );
+
+    matrix.set_brightness(15);
+    matrix.clear(Rgb888::BLACK);
 
     let rectangle = Rectangle::new(Point::new(0, 0), Size::new(COLUMNS as u32, ROWS as u32));
 
     let style = embedded_graphics::primitives::PrimitiveStyleBuilder::new()
-        .fill_color(Rgb555::GREEN)
+        .fill_color(Rgb888::GREEN)
         .build();
 
-    rectangle
-        .into_styled(style)
-        .draw(&mut display_driver)
-        .unwrap();
+    rectangle.into_styled(style).draw(&mut matrix).unwrap();
 
     // Create a new text style.
     let text_style = embedded_graphics::text::TextStyleBuilder::new()
@@ -125,7 +83,7 @@ async fn main(spawner: Spawner) {
         .line_height(embedded_graphics::text::LineHeight::Percent(80))
         .build();
 
-    let character_style = MonoTextStyle::new(&FONT_6X10, Rgb555::RED);
+    let character_style = MonoTextStyle::new(&FONT_6X10, Rgb888::RED);
 
     Text::with_text_style(
         "I\nLove\nTennis",
@@ -133,8 +91,10 @@ async fn main(spawner: Spawner) {
         character_style,
         text_style,
     )
-    .draw(&mut display_driver)
+    .draw(&mut matrix)
     .unwrap();
+
+    matrix.flush_with_gamma().unwrap();
 
     loop {
         let delay_start = Instant::now();
