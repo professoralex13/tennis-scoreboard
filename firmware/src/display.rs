@@ -8,21 +8,31 @@ use embedded_graphics::{
     text::Text,
 };
 
+/// One player's row on the scoreboard.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct SideScore {
+    pub sets: u8,
+    pub games: u8,
+    pub points: u8,
+}
+
 pub fn write_score<T: DrawTarget<Color = Rgb888>>(
     display: &mut T,
-    sets: u8,
-    games: u8,
-    points: u8,
+    top: SideScore,
+    bottom: SideScore,
 ) -> Result<(), T::Error> {
-    let style = MonoTextStyle::new(&FONT_7X14_BOLD, Rgb888::WHITE);
+    let style = MonoTextStyle::new(&FONT_7X14_BOLD, Rgb888::RED);
 
-    Text::new(arrform!(1, "{sets}").as_str(), Point::new(5, 10), style).draw(display)?;
-    Text::new(arrform!(1, "{games}").as_str(), Point::new(13, 10), style).draw(display)?;
-    Text::new(arrform!(2, "{points}").as_str(), Point::new(21, 10), style).draw(display)?;
-
-    Text::new(arrform!(1, "{sets}").as_str(), Point::new(5, 23), style).draw(display)?;
-    Text::new(arrform!(1, "{games}").as_str(), Point::new(13, 23), style).draw(display)?;
-    Text::new(arrform!(2, "{points}").as_str(), Point::new(21, 23), style).draw(display)?;
+    for (score, y) in [(top, 10), (bottom, 23)] {
+        let SideScore {
+            sets,
+            games,
+            points,
+        } = score;
+        Text::new(arrform!(1, "{sets}").as_str(), Point::new(5, y), style).draw(display)?;
+        Text::new(arrform!(1, "{games}").as_str(), Point::new(13, y), style).draw(display)?;
+        Text::new(arrform!(2, "{points}").as_str(), Point::new(21, y), style).draw(display)?;
+    }
 
     let outline_style = PrimitiveStyleBuilder::new()
         .stroke_color(Rgb888::GREEN)

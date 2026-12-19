@@ -1,0 +1,14 @@
+[package]
+name = "graphql-sse"
+version = "0.1.0"
+edition = "2024"
+description = "GraphQL subscriptions over Server-Sent Events for embassy-net"
+
+[dependencies]
+graphql_client = { workspace = true }
+embassy-net = { workspace = true }
+embassy-time = { workspace = true }
+embedded-io-async = { workspace = true }
+heapless = { workspace = true }
+reqwless = { workspace = true }
+serde-json-core = { workspace = true }

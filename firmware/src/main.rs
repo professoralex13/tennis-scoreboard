@@ -2,6 +2,8 @@
 #![no_main]
 
 extern crate alloc;
+// Code from `#[derive(GraphQLQuery)]` imports `std::result::Result`.
+extern crate core as std;
 
 use embassy_executor::Spawner;
 use embassy_time::{Delay, Timer};
@@ -22,7 +24,7 @@ use esp_println::println;
 use ws2812_async::{Rgb, Ws2812};
 
 use crate::{
-    display::write_score,
+    display::{SideScore, write_score},
     matrix::{Layout, LedMatrix},
     subscription::{SCORE, subscription_task},
 };
@@ -30,6 +32,7 @@ use crate::{
 esp_bootloader_esp_idf::esp_app_desc!();
 
 pub mod display;
+pub mod graphql;
 pub mod matrix;
 pub mod net;
 pub mod subscription;
@@ -95,7 +98,7 @@ async fn main(spawner: Spawner) {
 
     matrix.set_brightness(50);
     matrix.clear(Rgb888::BLACK).unwrap();
-    write_score(&mut matrix, 0, 0, 0).unwrap();
+    write_score(&mut matrix, SideScore::default(), SideScore::default()).unwrap();
     matrix.flush_with_gamma().await.unwrap();
 
     let stack = net::init(spawner, peripherals.WIFI).await;
@@ -105,7 +108,20 @@ async fn main(spawner: Spawner) {
         let score = SCORE.wait().await;
 
         matrix.clear(Rgb888::BLACK).unwrap();
-        write_score(&mut matrix, score.sets, score.games, score.points).unwrap();
+
+        // The server only counts points so far; sets and games come later.
+        let side = |points: i64| SideScore {
+            points: points.clamp(0, 99) as u8,
+            ..SideScore::default()
+        };
+
+        write_score(
+            &mut matrix,
+            side(score.player1_score),
+            side(score.player2_score),
+        )
+        .unwrap();
+
         matrix.flush_with_gamma().await.unwrap();
     }
 }
