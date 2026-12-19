@@ -4,6 +4,21 @@ fn main() {
     // with flip-link)
     println!("cargo:rustc-link-arg=-Tlinkall.x");
     load_dotenv();
+    export_schema();
+}
+
+/// Writes the tournament-system GraphQL schema to `target/schema.graphql`,
+/// where the `GraphQLQuery` derives in `src/graphql.rs` read it. It comes from
+/// the server's own code (a build-dependency), so there's no copy to go stale.
+fn export_schema() {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("target/schema.graphql");
+    let schema = tournament_system::graphql::sdl();
+
+    // Only write on change, so the file's timestamp means something.
+    if std::fs::read_to_string(&path).ok().as_deref() != Some(schema.as_str()) {
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, schema).unwrap();
+    }
 }
 
 /// Makes the variables in `.env` available to `env!()` in the firmware.

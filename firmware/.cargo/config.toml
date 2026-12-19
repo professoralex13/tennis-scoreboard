@@ -10,3 +10,8 @@ target = "xtensa-esp32-none-elf"
 
 [unstable]
 build-std = ["core", "alloc"]
+
+[net]
+# tournament-system (a build-dependency) is a private repo: fetch it with the
+# git CLI, which uses your git credentials, rather than Cargo's own git.
+git-fetch-with-cli = true

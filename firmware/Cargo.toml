@@ -72,3 +72,7 @@ overflow-checks = false
 
 [build-dependencies]
 dotenvy = "0.15"
+# build.rs exports the GraphQL schema from the server's code. Without default
+# features it is only the schema, not the HTTP server. The commit is pinned in
+# Cargo.lock: `cargo update -p tournament-system` picks up API changes.
+tournament-system = { git = "https://github.com/professoralex13/tournament-system", default-features = false }
