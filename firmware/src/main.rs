@@ -117,8 +117,8 @@ async fn main(spawner: Spawner) {
 
         write_score(
             &mut matrix,
-            side(score.player1_score),
-            side(score.player2_score),
+            side(score.as_ref().map_or(0, |s| s.player1_score)),
+            side(score.as_ref().map_or(0, |s| s.player2_score)),
         )
         .unwrap();
 

@@ -13,7 +13,7 @@ use graphql_client::GraphQLQuery;
 #[derive(GraphQLQuery)]
 #[graphql(
     schema_path = "target/schema.graphql",
-    query_path = "graphql/match_updated.graphql",
+    query_path = "graphql/scoreboard_state.graphql",
     response_derives = "Debug, Clone"
 )]
-pub struct MatchUpdated;
+pub struct ScoreboardState;

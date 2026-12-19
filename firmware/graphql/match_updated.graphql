@@ -1,6 +1,0 @@
-subscription MatchUpdated($id: Int!) {
-  matchUpdated(id: $id) {
-    player1Score: score(side: false)
-    player2Score: score(side: true)
-  }
-}

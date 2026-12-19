@@ -2950,7 +2950,7 @@ dependencies = [
 [[package]]
 name = "tournament-system"
 version = "0.1.0"
-source = "git+https://github.com/professoralex13/tournament-system#f7fd304ef3e2ac6a467203596ea9acb55f4fbe69"
+source = "git+https://github.com/professoralex13/tournament-system#8c0c9ce6fde2d7919eef86269b41ecbd626eb879"
 dependencies = [
  "async-graphql",
  "chrono",
