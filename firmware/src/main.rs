@@ -1,7 +1,10 @@
 #![no_std]
 #![no_main]
 
+extern crate alloc;
+
 use embassy_executor::Spawner;
+use embassy_time::{Delay, Timer};
 use embedded_graphics::{
     pixelcolor::Rgb888,
     prelude::{DrawTarget, Point, RgbColor, Size},
@@ -9,20 +12,31 @@ use embedded_graphics::{
 use esp_backtrace as _;
 use esp_hal::{
     clock::CpuClock,
+    dma::{DmaRxBuf, DmaTxBuf},
+    dma_buffers,
     spi::master::{Config, Spi},
-    time::{Duration, Instant, Rate},
+    time::Rate,
+    timer::timg::TimerGroup,
 };
-use smart_leds_matrix::{SmartLedMatrix, layout::Layout};
-use ws2812_spi::{RGB, Ws2812};
+use esp_println::println;
+use ws2812_async::{Rgb, Ws2812};
 
-use crate::display::write_score;
+use crate::{
+    display::write_score,
+    matrix::{Layout, LedMatrix},
+    subscription::{SCORE, subscription_task},
+};
 
 esp_bootloader_esp_idf::esp_app_desc!();
 
 pub mod display;
+pub mod matrix;
+pub mod net;
+pub mod subscription;
 
 const COLUMNS: u32 = 35;
 const ROWS: u32 = 25;
+const LEDS: usize = (ROWS * COLUMNS) as usize;
 
 struct SnakingMatrix<const ROWS: u32, const COLS: u32>;
 
@@ -52,28 +66,46 @@ async fn main(spawner: Spawner) {
     let config = esp_hal::Config::default().with_cpu_clock(CpuClock::_240MHz);
     let peripherals = esp_hal::init(config);
 
+    // The Wi-Fi driver needs a heap.
+    esp_alloc::heap_allocator!(size: 72 * 1024);
+
+    let timg0 = TimerGroup::new(peripherals.TIMG0);
+    esp_rtos::start(timg0.timer0);
+
+    // The whole frame (12 SPI bytes per LED) fits in one DMA transfer, so the
+    // LED data goes out without gaps while the CPU does other work.
+    let (rx_buffer, rx_descriptors, tx_buffer, tx_descriptors) = dma_buffers!(32, LEDS * 12);
+    let dma_rx_buf = DmaRxBuf::new(rx_descriptors, rx_buffer).unwrap();
+    let dma_tx_buf = DmaTxBuf::new(tx_descriptors, tx_buffer).unwrap();
+
     let spi = Spi::new(
         peripherals.SPI2,
         Config::default().with_frequency(Rate::from_mhz(2)),
     )
     .unwrap()
-    .with_mosi(peripherals.GPIO4);
+    .with_mosi(peripherals.GPIO4)
+    .with_dma(peripherals.DMA_SPI2)
+    .with_buffers(dma_rx_buf, dma_tx_buf)
+    .into_async();
 
-    let mut matrix = SmartLedMatrix::<_, _, { (ROWS * COLUMNS) as usize }>::new(
-        Ws2812::<_, _, RGB>::new(spi),
+    let mut matrix = LedMatrix::<_, _, LEDS>::new(
+        Ws2812::<_, Rgb, LEDS>::new(spi),
         SnakingMatrix::<ROWS, COLUMNS>,
     );
 
     matrix.set_brightness(50);
-    matrix.clear(Rgb888::BLACK);
+    matrix.clear(Rgb888::BLACK).unwrap();
+    write_score(&mut matrix, 0, 0, 0).unwrap();
+    matrix.flush_with_gamma().await.unwrap();
 
-    write_score(&mut matrix, 1, 5, 40);
-
-    matrix.flush_with_gamma().unwrap();
+    let stack = net::init(spawner, peripherals.WIFI).await;
+    spawner.must_spawn(subscription_task(stack));
 
     loop {
-        let delay_start = Instant::now();
+        let score = SCORE.wait().await;
 
-        while delay_start.elapsed() < Duration::from_millis(40) {}
+        matrix.clear(Rgb888::BLACK).unwrap();
+        write_score(&mut matrix, score.sets, score.games, score.points).unwrap();
+        matrix.flush_with_gamma().await.unwrap();
     }
 }

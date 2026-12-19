@@ -2,6 +2,15 @@ fn main() {
     linker_be_nice();
     // make sure linkall.x is the last linker script (otherwise might cause problems with flip-link)
     println!("cargo:rustc-link-arg=-Tlinkall.x");
+    load_dotenv();
+}
+
+/// Makes the variables in `.env` available to `env!()` in the firmware.
+fn load_dotenv() {
+    println!("cargo:rerun-if-changed=.env");
+    for (key, value) in dotenvy::from_filename_iter(".env").unwrap().flatten() {
+        println!("cargo:rustc-env={key}={value}");
+    }
 }
 
 fn linker_be_nice() {
