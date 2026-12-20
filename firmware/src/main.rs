@@ -1,16 +1,7 @@
 #![no_std]
 #![no_main]
 
-extern crate alloc;
-// Code from `#[derive(GraphQLQuery)]` imports `std::result::Result`.
-extern crate core as std;
-
 use embassy_executor::Spawner;
-use embassy_time::{Delay, Timer};
-use embedded_graphics::{
-    pixelcolor::Rgb888,
-    prelude::{DrawTarget, Point, RgbColor, Size},
-};
 use esp_backtrace as _;
 use esp_hal::{
     clock::CpuClock,
@@ -20,48 +11,33 @@ use esp_hal::{
     time::Rate,
     timer::timg::TimerGroup,
 };
-use esp_println::println;
+use smart_leds::{RGB8, SmartLedsWriteAsync, brightness, gamma};
 use ws2812_async::{Rgb, Ws2812};
-
-use crate::{
-    display::{SideScore, write_score},
-    matrix::{Layout, LedMatrix},
-    subscription::{SCORE, subscription_task},
-};
 
 esp_bootloader_esp_idf::esp_app_desc!();
 
-pub mod display;
-pub mod graphql;
-pub mod matrix;
 pub mod net;
-pub mod subscription;
+pub mod scoreboard;
+pub mod websocket;
 
 const COLUMNS: u32 = 35;
 const ROWS: u32 = 25;
 const LEDS: usize = (ROWS * COLUMNS) as usize;
 
-struct SnakingMatrix<const ROWS: u32, const COLS: u32>;
-
-impl<const ROWS: u32, const COLS: u32> Layout for SnakingMatrix<ROWS, COLS> {
-    fn map(&self, p: Point) -> Option<usize> {
-        if p.x < 0 || p.y >= COLUMNS as i32 || p.y < 0 || p.y >= ROWS as i32 {
-            return None;
-        }
-
-        Some(if p.y % 2 == 0 {
-            p.y * COLUMNS as i32 + p.x
+/// The LEDs, in strip order, for a frame of rows from the top left. The strip
+/// snakes: even rows run left to right, odd rows right to left.
+fn strip_order(frame: &[u8; scoreboard::FRAME_BYTES]) -> impl Iterator<Item = RGB8> + '_ {
+    let columns = COLUMNS as usize;
+    (0..LEDS).map(move |led| {
+        let (row, column) = (led / columns, led % columns);
+        let column = if row % 2 == 0 {
+            column
         } else {
-            (p.y + 1) * COLUMNS as i32 - p.x - 1
-        } as usize)
-    }
-
-    fn size(&self) -> Size {
-        Size {
-            width: COLS,
-            height: ROWS,
-        }
-    }
+            columns - 1 - column
+        };
+        let i = (row * columns + column) * 3;
+        RGB8::new(frame[i], frame[i + 1], frame[i + 2])
+    })
 }
 
 #[esp_rtos::main]
@@ -91,37 +67,16 @@ async fn main(spawner: Spawner) {
     .with_buffers(dma_rx_buf, dma_tx_buf)
     .into_async();
 
-    let mut matrix = LedMatrix::<_, _, LEDS>::new(
-        Ws2812::<_, Rgb, LEDS>::new(spi),
-        SnakingMatrix::<ROWS, COLUMNS>,
-    );
-
-    matrix.set_brightness(50);
-    matrix.clear(Rgb888::BLACK).unwrap();
-    write_score(&mut matrix, SideScore::default(), SideScore::default()).unwrap();
-    matrix.flush_with_gamma().await.unwrap();
+    let mut leds = Ws2812::<_, Rgb, LEDS>::new(spi);
+    leds.write([RGB8::default(); LEDS]).await.unwrap();
 
     let stack = net::init(spawner, peripherals.WIFI).await;
-    spawner.must_spawn(subscription_task(stack));
 
-    loop {
-        let score = SCORE.wait().await;
+    // The server draws the picture: show each frame as it comes.
+    scoreboard::run(stack, async |frame| {
+        let pixels = gamma(strip_order(frame));
 
-        matrix.clear(Rgb888::BLACK).unwrap();
-
-        // The server only counts points so far; sets and games come later.
-        let side = |points: i64| SideScore {
-            points: points.clamp(0, 99) as u8,
-            ..SideScore::default()
-        };
-
-        write_score(
-            &mut matrix,
-            side(score.as_ref().map_or(0, |s| s.player1_score)),
-            side(score.as_ref().map_or(0, |s| s.player2_score)),
-        )
-        .unwrap();
-
-        matrix.flush_with_gamma().await.unwrap();
-    }
+        leds.write(pixels).await.unwrap();
+    })
+    .await
 }

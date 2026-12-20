@@ -4,24 +4,6 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.88"
 
-[workspace]
-members = ["crates/*"]
-
-[workspace.dependencies]
-graphql_client = { package = "graphql-client-nostd", path = "crates/graphql-client-nostd" }
-graphql-sse = { path = "crates/graphql-sse" }
-graphql_query_derive = "0.16"
-embassy-net = { version = "0.7", features = ["tcp", "dns"] }
-embassy-time = "0.5.0"
-embedded-io-async = "0.6"
-heapless = "0.8"
-reqwless = { version = "0.13", default-features = false }
-serde = { version = "1", default-features = false, features = [
-    "alloc",
-    "derive",
-] }
-serde-json-core = "0.6"
-
 [dependencies]
 esp-hal = { version = "~1.0", features = ["esp32", "unstable"] }
 esp-bootloader-esp-idf = { version = "0.4.0", features = ["esp32"] }
@@ -33,7 +15,7 @@ esp-rtos = { version = "0.2.0", features = [
     "esp-alloc",
 ] }
 embassy-sync = "0.7.2"
-embassy-time = { workspace = true }
+embassy-time = "0.5.0"
 embassy-executor = "0.9.1"
 esp-println = { version = "^0.17.0", features = ["esp32"] }
 esp-backtrace = { version = "^0.19.0", features = [
@@ -42,19 +24,20 @@ esp-backtrace = { version = "^0.19.0", features = [
     "println",
 ] }
 smart-leds = "0.4.0"
-embedded-graphics = "0.8.2"
-arrform = "0.1.1"
 esp-radio = { version = "0.17.0", features = ["esp32", "wifi", "unstable"] }
 esp-alloc = { version = "0.9.0", features = ["esp32"] }
-embassy-net = { workspace = true, features = [
+embassy-net = { version = "0.7", features = [
+    "tcp",
+    "dns",
     "dhcpv4",
     "medium-ethernet",
     "proto-ipv4",
 ] }
 static_cell = "2"
 ws2812-async = "0.4"
-graphql_client = { workspace = true }
-graphql-sse = { workspace = true }
+embedded-io-async = "0.6"
+# The WebSocket protocol (src/websocket.rs). Without `std`, the default.
+embedded-websocket = { version = "0.9.5", default-features = false }
 
 [profile.dev]
 # Rust debug is too slow.
@@ -72,7 +55,3 @@ overflow-checks = false
 
 [build-dependencies]
 dotenvy = "0.15"
-# build.rs exports the GraphQL schema from the server's code. Without default
-# features it is only the schema, not the HTTP server. The commit is pinned in
-# Cargo.lock: `cargo update -p tournament-system` picks up API changes.
-tournament-system = { git = "https://github.com/professoralex13/tournament-system", default-features = false }

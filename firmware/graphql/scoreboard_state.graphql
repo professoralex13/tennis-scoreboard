@@ -1,8 +1,0 @@
-subscription ScoreboardState {
-    scoreboardState {
-        match {
-            player1Score: score(side: false)
-            player2Score: score(side: true)
-        }
-    }
-}

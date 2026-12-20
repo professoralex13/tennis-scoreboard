@@ -1,9 +1,0 @@
-[package]
-name = "graphql-client-nostd"
-version = "0.1.0"
-edition = "2024"
-description = "A no_std stand-in for the graphql_client runtime crate, for its GraphQLQuery derive"
-
-[dependencies]
-graphql_query_derive = { workspace = true }
-serde = { workspace = true }
