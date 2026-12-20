@@ -29,8 +29,8 @@ pub const FRAME_BYTES: usize = (ROWS * COLUMNS * 3) as usize;
 const READ_TIMEOUT: Duration = Duration::from_secs(60);
 const RECONNECT_DELAY: Duration = Duration::from_secs(5);
 
-/// Calls `on_frame` with each frame, forever. Reconnects after a short delay
-/// whenever the connection ends.
+/// Calls `on_frame` with each frame, forever. Whenever the connection ends,
+/// calls it with an all-black frame, then reconnects after a short delay.
 pub async fn run(stack: Stack<'_>, mut on_frame: impl AsyncFnMut(&[u8; FRAME_BYTES])) -> ! {
     // Room for a whole frame in flight, so the server needn't wait for us.
     let mut socket_rx = [0u8; FRAME_BYTES + 1024];
@@ -53,6 +53,12 @@ pub async fn run(stack: Stack<'_>, mut on_frame: impl AsyncFnMut(&[u8; FRAME_BYT
         )
         .await;
         println!("Scoreboard: {error:?}");
+
+        // Without the server there's nothing true to show: turn the LEDs off
+        // until the next connection sends a frame.
+        frame.fill(0);
+        on_frame(&frame).await;
+
         Timer::after(RECONNECT_DELAY).await;
     }
 }

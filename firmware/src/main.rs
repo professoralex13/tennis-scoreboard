@@ -11,7 +11,7 @@ use esp_hal::{
     time::Rate,
     timer::timg::TimerGroup,
 };
-use smart_leds::{RGB8, SmartLedsWriteAsync, brightness, gamma};
+use smart_leds::{RGB8, SmartLedsWriteAsync, gamma};
 use ws2812_async::{Rgb, Ws2812};
 
 esp_bootloader_esp_idf::esp_app_desc!();
@@ -67,6 +67,7 @@ async fn main(spawner: Spawner) {
     .with_buffers(dma_rx_buf, dma_tx_buf)
     .into_async();
 
+    // Off until the server sends the first frame.
     let mut leds = Ws2812::<_, Rgb, LEDS>::new(spi);
     leds.write([RGB8::default(); LEDS]).await.unwrap();
 
